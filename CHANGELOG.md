@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.13
+
+- Add GPT-6.3 Astra to OpenAI and legacy Codex with Fast support. Ultrafast stays inactive.
+
 ## 0.3.11
 
 - Keep Codex pet image rendering compatible with Pi 1.6’s read-only TUI rows.
