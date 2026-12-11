@@ -133,9 +133,9 @@ afterEach(() => {
 describe("service tiers", () => {
   test.each(
     ["openai", "openai-codex"].flatMap((provider) =>
-      ["gpt-6.2-astra", "gpt-6.2-sol"].map((id) => ({ provider, id })),
+      ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol"].map((id) => ({ provider, id })),
     ),
-  )("enables GPT-6.2 Fast by default for $provider/$id", async ({ provider, id }) => {
+  )("enables Fast by default for $provider/$id", async ({ provider, id }) => {
     const cwd = createTempProject();
     writeProjectConfig(cwd, { serviceTier: "fast", supportedModels: undefined });
     const h = createHarness(cwd, createModel(provider, id));
@@ -144,6 +144,14 @@ describe("service tiers", () => {
       model: id,
       service_tier: "priority",
     });
+  });
+
+  test("keeps GPT-6.3 Astra Ultrafast inactive without downgrading", async () => {
+    const cwd = createTempProject();
+    writeProjectConfig(cwd, { serviceTier: "ultrafast", supportedModels: undefined });
+    const h = createHarness(cwd, createModel("openai", "gpt-6.3-astra"));
+    await emit(h, "session_start");
+    expect(await beforeProviderRequest(h, { model: "gpt-6.3-astra" })).toBeUndefined();
   });
 
   test.each(

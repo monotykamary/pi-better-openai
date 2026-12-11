@@ -64,7 +64,7 @@ Do **not** use `--api-key` for this split: it would switch the selected chat pro
 
 ## Features
 
-- GPT-6.2 Astra/Sol model fallbacks for native `openai` and legacy `openai-codex`, alongside existing Terra, Astra, Sol, and Daybreak models.
+- GPT-6.3 Astra and GPT-6.2 Astra/Sol model fallbacks for native `openai` and legacy `openai-codex`, alongside existing Terra, Astra, Sol, and Daybreak models.
 - Standard, Fast, and capability-gated Ultrafast service tiers via `/openai-tier` or `/openai-settings`.
 - Native OpenAI Decisions (`openai-decisions/gpt-6-luna` for separate API billing, or `openai/gpt-6-luna`) through Pi's classifier API, codemode, and pi-fabric; optional bounded `openai_decide` tool also supports Jev.
 - OpenAI subscription usage display via `/openai-usage` and the footer.
@@ -256,6 +256,19 @@ Example tool input:
 - Probabilities and confidence remain uncertain judgments; scores retain their provider-specific scale. No claim of cross-provider calibration is made. Decisions never authorize tools, execute commands, change the active model, or start background polling.
 - Reported classifier token usage/cost is included in tool results and the Better OpenAI footer. Missing usage or catalog pricing is not evidence that a request was free.
 
+## GPT-6.3 Astra
+
+Select [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) with your existing OpenAI login.
+
+```text
+/reload
+/model openai/gpt-6.3-astra
+```
+
+Fast mode is supported. Ultrafast stays inactive. The native fallback uses a 1,050,000-token context window, a 128,000-token output limit, and the same Standard text rates as GPT-6.2 Astra below.
+
+For legacy Codex, use `/model openai-codex/gpt-6.3-astra` after `/login openai-codex`. The extension uses a conservative 272K context window until Pi supplies model metadata. Access depends on your account.
+
 ## GPT-6.2 Astra and Sol
 
 [OpenAI's announcement](https://openai.com/index/introducing-gpt-6-2-astra-sol/) introduces `gpt-6.2-astra` and `gpt-6.2-sol`. Reload the extension and select either model using your existing OpenAI login:
@@ -308,7 +321,7 @@ The [GPT-6.1 Terra model documentation](https://developers.openai.com/api/docs/m
 
 The legacy `/model openai-codex/gpt-6.1-terra` fallback uses a conservative 272K context window until the host publishes Codex-specific metadata. It requires its own `/login openai-codex`; a successful direct OpenAI subscription request does not verify Codex entitlement. Other chat fallbacks below remain scoped to that legacy provider.
 
-The extension adds `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6.1-sol`, `gpt-6-astra`, `gpt-daybreak-blue-latest`, and `gpt-daybreak-red-latest` to the built-in `openai-codex` provider without requiring local `models.json` entries. Existing built-in models remain available, and metadata from pi's live catalog takes precedence when pi publishes an official entry with the same ID.
+The extension adds `gpt-6.3-astra`, `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6.1-sol`, `gpt-6-astra`, `gpt-daybreak-blue-latest`, and `gpt-daybreak-red-latest` to the built-in `openai-codex` provider without requiring local `models.json` entries. Existing built-in models remain available, and metadata from pi's live catalog takes precedence when pi publishes an official entry with the same ID.
 
 The GPT-6.1 Sol fallback uses Codex's conservative 272K context default, 128K output limit, and published short/long-context pricing. It maps Pi's `minimal` level to `low` and disables `off`; the model does not accept `none` or `minimal` reasoning efforts. See [model documentation](https://developers.openai.com/api/docs/models/gpt-6.1-sol) and the [upstream Codex catalog change](https://github.com/openai/codex/commit/b1e72963c3b71a9265a551e54beff078384efed9).
 

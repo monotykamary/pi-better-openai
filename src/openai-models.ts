@@ -50,12 +50,12 @@ export const OPENAI_CYBER_MODEL: Model<"openai-responses"> = {
   },
 };
 
+// https://developers.openai.com/api/docs/models/gpt-6.3-astra
 // https://developers.openai.com/api/docs/models/gpt-6.2-astra
-// https://developers.openai.com/api/docs/models/gpt-6.2-sol
-export const OPENAI_GPT_62_MODELS: readonly Model<"openai-responses">[] = [
-  {
-    id: "gpt-6.2-astra",
-    name: "GPT-6.2 Astra",
+function astraModel(version: "6.2" | "6.3"): Model<"openai-responses"> {
+  return {
+    id: `gpt-${version}-astra`,
+    name: `GPT-${version} Astra`,
     api: "openai-responses",
     provider: "openai",
     baseUrl: "https://api.openai.com/v1",
@@ -77,7 +77,13 @@ export const OPENAI_GPT_62_MODELS: readonly Model<"openai-responses">[] = [
       supportsAdditionalTools: true,
       supportsToolSearch: true,
     },
-  },
+  };
+}
+
+export const OPENAI_ASTRA_SOL_MODELS: readonly Model<"openai-responses">[] = [
+  astraModel("6.3"),
+  astraModel("6.2"),
+  // https://developers.openai.com/api/docs/models/gpt-6.2-sol
   {
     id: "gpt-6.2-sol",
     name: "GPT-6.2 Sol",
@@ -108,7 +114,7 @@ export const OPENAI_GPT_62_MODELS: readonly Model<"openai-responses">[] = [
 export const OPENAI_MODEL_FALLBACKS = [
   OPENAI_TERRA_MODEL,
   OPENAI_CYBER_MODEL,
-  ...OPENAI_GPT_62_MODELS,
+  ...OPENAI_ASTRA_SOL_MODELS,
 ];
 
 export function withOpenAIModels(builtIn: Provider): Provider {
