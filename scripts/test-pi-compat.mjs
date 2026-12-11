@@ -226,6 +226,7 @@ try {
   };
   let codemode;
   createCodemodeExtension()({
+    on() {},
     registerTool: (tool) => {
       codemode = tool;
     },
