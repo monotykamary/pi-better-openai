@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.14
+
+- Add `/openai-persistent on|off` for GPT-6.3 Astra persistent reasoning across tool calls.
+
 ## 0.3.13
 
 - Add GPT-6.3 Astra to OpenAI and legacy Codex with Fast support. Ultrafast stays inactive.
