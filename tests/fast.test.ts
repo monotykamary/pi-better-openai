@@ -642,3 +642,79 @@ describe("fast mode provider injection", () => {
     });
   });
 });
+
+describe("persistent reasoning", () => {
+  const model = "gpt-6.3-astra";
+
+  test.each(["openai", "openai-codex"])(
+    "preserves the deadline across %s tool calls",
+    async (provider) => {
+      const cwd = createTempProject();
+      writeProjectConfig(cwd, { serviceTier: "fast", supportedModels: undefined });
+      const h = createHarness(cwd, createModel(provider, model));
+      await emit(h, "session_start");
+      const command = h.commands.get("openai-persistent")!;
+      const payload = {
+        model,
+        reasoning: { effort: "max", summary: "auto" },
+        tools: [{ type: "function", name: "read" }],
+        input: [
+          { type: "configuration_update", reasoning: { effort: "high" } },
+          { role: "user", content: "test" },
+        ],
+      };
+      const fast = { ...payload, service_tier: "priority" };
+      expect(await beforeProviderRequest(h, payload)).toEqual(fast);
+      await command.handler("on", h.ctx);
+      const expected = {
+        ...fast,
+        input: payload.input.slice(1),
+        reasoning: { summary: "auto", experimental: { persistent: { deadline: "24h" } } },
+        include: ["reasoning.encrypted_content"],
+        tools: [...payload.tools, { type: "clock" }],
+      };
+      expect(await beforeProviderRequest(h, payload)).toEqual(expected);
+      const deadline = { type: "reasoning_deadline", deadline: "2026-12-13T00:00:00Z" };
+      const reasoning = { type: "reasoning", id: "rs_1", encrypted_content: "test" };
+      const clock = [
+        { type: "current_time_reminder" },
+        { type: "clock_call", call_id: "c" },
+        { type: "clock_call_output", call_id: "c" },
+      ];
+      const call = { type: "function_call", call_id: "a" };
+      const result = { type: "function_call_output", call_id: "a", output: "ok" };
+      const output = [deadline, reasoning, ...clock, call];
+      await emit(h, "provider_stream_event", {
+        provider,
+        api: h.ctx.model!.api,
+        model,
+        data: { type: "response.completed", response: { output } },
+      });
+      expect(
+        await beforeProviderRequest(h, {
+          ...expected,
+          input: [...expected.input, reasoning, call, result],
+        }),
+      ).toEqual({ ...expected, input: [...expected.input, ...output, result] });
+      expect(await beforeProviderRequest(h, { model: "gpt-6.2-astra" })).toBeUndefined();
+      await command.handler("off", h.ctx);
+      expect(await beforeProviderRequest(h, payload)).toEqual(fast);
+      await command.handler("on", h.ctx);
+      await emit(h, "session_start");
+      expect(await beforeProviderRequest(h, payload)).toEqual(fast);
+    },
+  );
+
+  test("rejects unsupported models and invalid choices", async () => {
+    const cwd = createTempProject();
+    writeProjectConfig(cwd);
+    const h = createHarness(cwd);
+    await emit(h, "session_start");
+    const command = h.commands.get("openai-persistent")!;
+    await command.handler("on", h.ctx);
+    expect(h.ctx.ui.notify).toHaveBeenCalledWith(expect.stringContaining("GPT-6.3"), "warning");
+    await command.handler("yes", h.ctx);
+    expect(h.ctx.ui.notify).toHaveBeenCalledWith(expect.stringContaining("Usage"), "error");
+    expect(await beforeProviderRequest(h, { model: "gpt-5.5" })).toBeUndefined();
+  });
+});

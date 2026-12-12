@@ -269,6 +269,14 @@ Fast mode is supported. Ultrafast stays inactive. The native fallback uses a 1,0
 
 For legacy Codex, use `/model openai-codex/gpt-6.3-astra` after `/login openai-codex`. The extension uses a conservative 272K context window until Pi supplies model metadata. Access depends on your account.
 
+### Persistent reasoning (beta)
+
+With GPT-6.3 Astra selected, run `/openai-persistent on` before sending your task. Use `/openai-persistent` to check status and `/openai-persistent off` to restore Pi’s chosen thinking level. The mode defaults to off and resets when you switch models or providers, change sessions, or reload the extension.
+
+[Persistent reasoning](https://developers.openai.com/api/docs/guides/persistent-reasoning) gives Astra up to 24 hours per turn, including tool waits. Long runs can increase usage and cost. The extension supplies the hosted clock and replaces fixed reasoning effort while keeping the selected service tier. Pi must stay running. Normal client timeouts still apply.
+
+The extension keeps clock and deadline items in memory across tool calls using Pi’s `provider_stream_event` hook (tested with Pi 1.9.1). Restarting Pi or compacting away the associated history can lose that timing information. Both `openai` and legacy `openai-codex` send the beta request when enabled. Availability depends on your endpoint and account.
+
 ## GPT-6.2 Astra and Sol
 
 [OpenAI's announcement](https://openai.com/index/introducing-gpt-6-2-astra-sol/) introduces `gpt-6.2-astra` and `gpt-6.2-sol`. Reload the extension and select either model using your existing OpenAI login:
