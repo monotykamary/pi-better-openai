@@ -232,6 +232,7 @@ try {
     },
     appendEntry() {},
     getSettings: () => ({}),
+    getPendingNamespaces: () => [],
     getAllTools: () => [],
   });
   for (const images of [[], [{ type: "image", data: "aW1hZ2U=", mimeType: "image/png" }]]) {
