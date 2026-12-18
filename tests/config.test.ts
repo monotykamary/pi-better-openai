@@ -48,7 +48,11 @@ describe("config helpers", () => {
     expect(_test.DEFAULT_CONFIG.usage?.autoRedeemBankedResets).toBe(true);
     expect(_test.DEFAULT_IMAGE_CONFIG.defaultModel).toBe("gpt-image-2.6");
     expect(_test.DEFAULT_IMAGE_CONFIG.defaultSave).toBe("project");
-    expect(_test.DEFAULT_LIVE_CONFIG).toEqual({ enabled: true, voice: "sol" });
+    expect(_test.DEFAULT_LIVE_CONFIG).toEqual({
+      enabled: true,
+      model: "gpt-live-1.2-codex",
+      voice: "sol",
+    });
     expect(_test.DEFAULT_PET_CONFIG.placement).toBe("inline-right");
     expect(_test.DEFAULT_PET_CONFIG.state).toBe("idle");
     expect(_test.DEFAULT_PET_CONFIG.thinkingState).toBe("review");
@@ -356,7 +360,7 @@ describe("config helpers", () => {
           },
           footer: { mode: "replace" },
           image: { defaultSave: "global", outputFormat: "jpeg", timeoutMs: 40000 },
-          live: { enabled: false, voice: "spruce" },
+          live: { enabled: false, model: "gpt-live-1.1-codex", voice: "spruce" },
           pets: {
             placement: "badge",
             idleEmotes: false,
@@ -386,7 +390,11 @@ describe("config helpers", () => {
           outputFormat: "webp",
           timeoutMs: 40000,
         });
-        expect(resolved.live).toEqual({ enabled: true, voice: "spruce" });
+        expect(resolved.live).toEqual({
+          enabled: true,
+          model: "gpt-live-1.1-codex",
+          voice: "spruce",
+        });
         expect(resolved.pets).toMatchObject({
           placement: "badge",
           idleEmotes: false,
@@ -403,7 +411,7 @@ describe("config helpers", () => {
       writeConfig(configPath, {
         footer: { mode: "float" },
         image: { enabled: true, defaultSave: "desktop", outputFormat: "gif" },
-        live: { enabled: false, voice: "robot" },
+        live: { enabled: false, model: "invalid", voice: "robot" },
         pets: { enabled: true, placement: "ceiling", state: "sleeping", thinkingState: "ponder" },
       });
 

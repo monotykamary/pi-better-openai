@@ -442,6 +442,7 @@ export default function betterOpenAI(pi: ExtensionAPI): void {
       `Decision classifier: ${cfg.decisions.model || "not selected"} (${cfg.decisions.timeoutMs}ms)`,
       "Native OpenAI Decisions requires a registered classifier adapter; no chat fallback.",
       `Live enabled: ${cfg.live.enabled}`,
+      `Live model requested: ${cfg.live.model}`,
       `Live voice: ${cfg.live.voice}`,
       `Pet enabled: ${cfg.pets.enabled}`,
       `Pet slug: ${cfg.pets.slug || PET_EMPTY_VALUE}`,

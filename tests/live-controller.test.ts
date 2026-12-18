@@ -43,6 +43,7 @@ describe("LiveSessionController", () => {
     const terminal = vi.fn();
     const controller = new LiveSessionController({
       sessionId: "session-1",
+      model: "gpt-live-1.2-codex",
       voice: "vale",
       native: fakeNative(),
       getCredentials: vi.fn(async () => ({ accessToken: "token", accountId: "account" })),
@@ -69,6 +70,7 @@ describe("LiveSessionController", () => {
     });
 
     await controller.start();
+    expect(transportOptions?.model).toBe("gpt-live-1.2-codex");
     expect(transportOptions?.voice).toBe("vale");
     transportOptions?.callbacks.onEvent({
       type: "delegation.created",

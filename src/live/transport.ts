@@ -7,6 +7,7 @@ import { generateCodexAttestation } from "./attestation.ts";
 import { loadLiveNative, type LiveNativeBindings, type LiveWebRtcPeerInstance } from "./native.ts";
 import {
   buildLiveSessionPayload,
+  type LiveModel,
   type LiveClientMessage,
   type LiveServerEvent,
   parseLiveServerEvent,
@@ -36,6 +37,7 @@ export interface LiveTransportCallbacks {
 }
 
 export interface LiveTransportOptions {
+  model?: LiveModel;
   getCredentials(signal?: AbortSignal): Promise<CodexCredentials | undefined>;
   sessionId: string;
   instructions: string;
@@ -207,7 +209,11 @@ export class CodexLiveTransport {
         },
         body: JSON.stringify({
           sdp: offer,
-          session: buildLiveSessionPayload(this.#options.instructions, this.#options.voice),
+          session: buildLiveSessionPayload(
+            this.#options.instructions,
+            this.#options.voice,
+            this.#options.model,
+          ),
         }),
         signal: this.#operationSignal,
         ...(dispatcher ? { dispatcher } : {}),

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.16
+
+- Request experimental `gpt-live-1.2-codex` by default for `/live`. Choose an older model under **Live voice → Live model** in `/openai-settings` if the service rejects it. Diagnostics show the requested model.
+
 ## 0.3.14
 
 - Add `/openai-persistent on|off` for GPT-6.3 Astra persistent reasoning across tool calls.

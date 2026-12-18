@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { CONFIG_BASENAME, logPrefix } from "./identity.ts";
 import { editJsonObject } from "./json-file.ts";
+import { isLiveModel, LIVE_MODEL, LIVE_MODELS, type LiveModel } from "./live/protocol.ts";
 import {
   DEFAULT_LIVE_VOICE,
   isLiveVoice,
@@ -179,6 +180,7 @@ export type WebsearchConfig = {
 
 export type LiveConfig = {
   enabled?: boolean;
+  model?: LiveModel;
   voice?: LiveVoice;
 };
 
@@ -281,6 +283,7 @@ export const DEFAULT_WEBSEARCH_CONFIG: Required<WebsearchConfig> = {
 
 export const DEFAULT_LIVE_CONFIG: Required<LiveConfig> = {
   enabled: true,
+  model: LIVE_MODEL,
   voice: DEFAULT_LIVE_VOICE,
 };
 
@@ -586,6 +589,16 @@ export const LIVE_SETTING_DESCRIPTORS: readonly SettingsOptionDescriptor[] = [
     values: ["true", "false"],
     description: "Allow /live to start a Codex-backed realtime voice session.",
     parse: booleanSetting,
+  },
+  {
+    id: "live.model",
+    section: "live",
+    key: "model",
+    label: "Live model",
+    currentValue: (cfg) => cfg.live.model,
+    values: [...LIVE_MODELS],
+    description: "Codex voice model for the next call. 1.2 is experimental and may be unavailable.",
+    parse: stringSetting,
   },
   {
     id: "live.voice",
@@ -907,6 +920,7 @@ export function readConfig(path: string): ConfigFile | undefined {
   if (isRecord(parsed.live)) {
     config.live = {};
     if (typeof parsed.live.enabled === "boolean") config.live.enabled = parsed.live.enabled;
+    if (isLiveModel(parsed.live.model)) config.live.model = parsed.live.model;
     if (isLiveVoice(parsed.live.voice)) config.live.voice = parsed.live.voice;
   }
   if (isRecord(parsed.pets)) {

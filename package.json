@@ -1,6 +1,6 @@
 {
   "name": "@monotykamary/pi-better-openai",
-  "version": "0.3.15",
+  "version": "0.3.16",
   "description": "Improve OpenAI in pi with fast mode, usage stats, realtime voice, image generation, and footer polish.",
   "keywords": [
     "fast",
@@ -109,7 +109,7 @@
     "source-map-js": "1.2.2",
     "tinypool": "2.1.2",
     "undici": "8.12.4",
-    "vite": "8.2.4",
+    "vite": "8.2.6",
     "ws": "8.23.2"
   },
   "engines": {

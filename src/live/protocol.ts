@@ -1,4 +1,11 @@
-export const LIVE_MODEL = "gpt-live-1-codex" as const;
+export const LIVE_MODEL = "gpt-live-1.2-codex" as const;
+
+export const LIVE_MODELS = [LIVE_MODEL, "gpt-live-1.1-codex", "gpt-live-1-codex"] as const;
+export type LiveModel = (typeof LIVE_MODELS)[number];
+
+export function isLiveModel(value: unknown): value is LiveModel {
+  return LIVE_MODELS.some((model) => model === value);
+}
 
 export const CONTEXT_CHUNK_BYTES = 500;
 
@@ -7,7 +14,7 @@ export type LiveContextChannel = "speakable" | "commentary";
 export type LiveInputTextContent = { type: "input_text"; text: string };
 
 export type LiveSessionPayload = {
-  model: typeof LIVE_MODEL;
+  model: LiveModel;
   instructions: string;
   audio: { output: { voice: string } };
   delegation: { type: "client" };
@@ -165,9 +172,13 @@ export function parseLiveServerEvent(payload: unknown): LiveServerEvent | null {
   }
 }
 
-export function buildLiveSessionPayload(instructions: string, voice: string): LiveSessionPayload {
+export function buildLiveSessionPayload(
+  instructions: string,
+  voice: string,
+  model: LiveModel = LIVE_MODEL,
+): LiveSessionPayload {
   return {
-    model: LIVE_MODEL,
+    model,
     instructions,
     audio: { output: { voice } },
     delegation: { type: "client" },

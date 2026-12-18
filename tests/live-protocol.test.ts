@@ -79,10 +79,20 @@ describe("live server events", () => {
 });
 
 describe("live client payloads", () => {
+  test.each(["gpt-live-1.1-codex", "gpt-live-1-codex"] as const)(
+    "requests %s without changing delegation",
+    (model) => {
+      expect(buildLiveSessionPayload("Speak", "sol", model)).toEqual({
+        ...buildLiveSessionPayload("Speak", "sol"),
+        model,
+      });
+    },
+  );
+
   test("builds the exact session and context JSON", () => {
-    expect(LIVE_MODEL).toBe("gpt-live-1-codex");
+    expect(LIVE_MODEL).toBe("gpt-live-1.2-codex");
     expect(JSON.stringify(buildLiveSessionPayload("Be concise.", "sol"))).toBe(
-      '{"model":"gpt-live-1-codex","instructions":"Be concise.","audio":{"output":{"voice":"sol"}},"delegation":{"type":"client"}}',
+      '{"model":"gpt-live-1.2-codex","instructions":"Be concise.","audio":{"output":{"voice":"sol"}},"delegation":{"type":"client"}}',
     );
     expect(
       JSON.stringify(buildDelegationContextAppend("delegation-7", "Tests pass.", "commentary")),

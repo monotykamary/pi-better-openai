@@ -178,7 +178,7 @@ describe("registerOpenAILive", () => {
   test("rejects non-TUI and disabled invocations before opening custom UI", async () => {
     const harness = createRegistrationHarness();
     registerOpenAILive(harness.pi, () =>
-      makeResolvedConfig({ live: { enabled: false, voice: "sol" } }),
+      makeResolvedConfig({ live: { enabled: false, model: "gpt-live-1.2-codex", voice: "sol" } }),
     );
     const notify = vi.fn();
     const custom = vi.fn();
@@ -208,7 +208,8 @@ describe("registerOpenAILive", () => {
     const notifyUnfocused = vi.fn();
     registerOpenAILive(
       harness.pi,
-      () => makeResolvedConfig({ live: { enabled: true, voice: "vale" } }),
+      () =>
+        makeResolvedConfig({ live: { enabled: true, model: "gpt-live-1.2-codex", voice: "vale" } }),
       {
         createSession: (options) => {
           const stub = makeSessionStub(options);
@@ -243,6 +244,7 @@ describe("registerOpenAILive", () => {
     await run;
 
     expect(sessions).toHaveLength(1);
+    expect(sessions[0]!.options.model).toBe("gpt-live-1.2-codex");
     expect(sessions[0]!.options.voice).toBe("vale");
     expect(sessions[0]!.options.sessionId).toBe("session-7");
     await expect(sessions[0]!.options.getCredentials()).resolves.toMatchObject({
@@ -263,7 +265,8 @@ describe("registerOpenAILive", () => {
     const arbiter = makeFakeArbiter();
     registerOpenAILive(
       harness.pi,
-      () => makeResolvedConfig({ live: { enabled: true, voice: "sol" } }),
+      () =>
+        makeResolvedConfig({ live: { enabled: true, model: "gpt-live-1.2-codex", voice: "sol" } }),
       {
         createSession: (options) => {
           const stub = makeSessionStub(options);
@@ -315,7 +318,8 @@ describe("registerOpenAILive", () => {
     const notifyUnfocused = vi.fn();
     registerOpenAILive(
       harness.pi,
-      () => makeResolvedConfig({ live: { enabled: true, voice: "sol" } }),
+      () =>
+        makeResolvedConfig({ live: { enabled: true, model: "gpt-live-1.2-codex", voice: "sol" } }),
       {
         createSession: (options) => {
           const stub = makeSessionStub(options);

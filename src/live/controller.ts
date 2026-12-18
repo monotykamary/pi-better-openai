@@ -4,6 +4,7 @@ import {
   buildDelegationContextAppend,
   buildSessionClose,
   chunkLiveContext,
+  type LiveModel,
   type LiveClientMessage,
   type LiveServerEvent,
 } from "./protocol.ts";
@@ -58,6 +59,7 @@ export interface LiveTransport {
 
 export interface LiveSessionControllerOptions {
   sessionId: string;
+  model?: LiveModel;
   getCredentials(signal?: AbortSignal): Promise<CodexCredentials | undefined>;
   delegate(request: string): void;
   callbacks: LiveSessionCallbacks;
@@ -185,6 +187,7 @@ export class LiveSessionController {
         getCredentials: this.#options.getCredentials,
         sessionId: this.#options.sessionId,
         instructions: LIVE_INSTRUCTIONS,
+        model: this.#options.model,
         voice: this.#voice,
         signal: this.#options.signal,
         native,
