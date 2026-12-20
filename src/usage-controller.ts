@@ -7,7 +7,8 @@ import {
   type UsageSnapshot,
   formatResetCountdown,
   formatUsageSnapshot,
-  parseUsageSnapshot,
+  isUsageSnapshots,
+  parseUsageSnapshots,
   readCodexAuth,
   requestCodexUsage,
   usageScopeForModel,
@@ -15,6 +16,7 @@ import {
 } from "./usage.ts";
 import { currentModelKey } from "./fast-controller.ts";
 import { CODEX_AUTH_REQUIRED } from "./codex-auth.ts";
+import { nextPollDelay, pollQuota } from "./quota-cache.ts";
 
 export function isOpenAISubscriptionModel(
   ctx: ExtensionContext,
@@ -50,7 +52,7 @@ export class UsageController {
   private usageUpdatedAt: number | undefined;
   private usageError: string | undefined;
   private usageLastFetchAt: number | undefined;
-  private usageTimer: ReturnType<typeof setInterval> | undefined;
+  private usageTimer: ReturnType<typeof setTimeout> | undefined;
   private usageRefreshInFlight = false;
   private queuedUsageRefresh: QueuedUsageRefresh | undefined;
   private shuttingDown = false;
@@ -221,11 +223,21 @@ export class UsageController {
       const signal = ctx.signal
         ? AbortSignal.any([ctx.signal, timeoutSignal, this.usageAbortController.signal])
         : AbortSignal.any([timeoutSignal, this.usageAbortController.signal]);
-      const data = await requestCodexUsage(ctx, signal);
+      const data = await pollQuota(ctx, signal, {
+        key: "usage",
+        ttlMs: cfg.usage.refreshIntervalMs,
+        force: options?.force,
+        validate: isUsageSnapshots,
+        load: async (credentials) => {
+          const response = await requestCodexUsage(ctx, signal, credentials);
+          return response && parseUsageSnapshots(response);
+        },
+      });
       if (!this.isGenerationCurrent(generation)) return;
 
-      this.usageSnapshot = data ? parseUsageSnapshot(data, resolvedModelId) : undefined;
-      this.usageUpdatedAt = this.usageSnapshot ? Date.now() : undefined;
+      if (data) this.usageLastFetchAt = data.fetchedAt;
+      this.usageSnapshot = data?.value[usageScopeForModel(resolvedModelId)];
+      this.usageUpdatedAt = this.usageSnapshot?.capturedAt;
       this.usageError = data ? undefined : `${CODEX_AUTH_REQUIRED} Auth store: ${AUTH_FILE}.`;
       this.updateFooter(ctx);
       if (options?.notify)
@@ -263,7 +275,7 @@ export class UsageController {
   }
 
   private stopTimer(): void {
-    if (this.usageTimer) clearInterval(this.usageTimer);
+    if (this.usageTimer) clearTimeout(this.usageTimer);
     this.usageTimer = undefined;
     if (this.sessionAbortSignal && this.sessionAbortHandler) {
       this.sessionAbortSignal.removeEventListener("abort", this.sessionAbortHandler);
@@ -291,16 +303,15 @@ export class UsageController {
       this.deactivateGeneration(generation);
     };
     sessionSignal?.addEventListener("abort", this.sessionAbortHandler, { once: true });
-    void this.refresh(ctx, undefined, { force: true }, generation);
-    this.usageTimer = setInterval(() => {
+    this.usageLastFetchAt = undefined;
+    const poll = async () => {
+      await this.refresh(ctx, undefined, undefined, generation);
       if (!this.isGenerationCurrent(generation)) return;
-      if (sessionSignal?.aborted) {
-        this.deactivateGeneration(generation);
-        return;
-      }
-      void this.refresh(ctx, undefined, undefined, generation);
-    }, cfg.usage.refreshIntervalMs);
-    this.usageTimer.unref?.();
+      const delay = nextPollDelay(this.usageLastFetchAt, cfg.usage.refreshIntervalMs);
+      this.usageTimer = setTimeout(poll, delay);
+      this.usageTimer.unref?.();
+    };
+    void poll();
   }
 
   restartAfterSettingsChange(ctx: ExtensionContext, cfg: ResolvedConfig): void {

@@ -102,6 +102,27 @@ export function parseBankedResetCredits(payload: unknown): BankedResetCredits {
   };
 }
 
+export function isBankedResetCredits(value: unknown): value is BankedResetCredits {
+  return (
+    isRecord(value) &&
+    asOptionalInt(value.availableCount) !== null &&
+    (value.applicableCount === null || asOptionalInt(value.applicableCount) !== null) &&
+    Array.isArray(value.credits) &&
+    value.credits.every(
+      (row) =>
+        isRecord(row) &&
+        typeof row.id === "string" &&
+        row.id !== "" &&
+        typeof row.status === "string" &&
+        ["available", "redeeming", "redeemed", "unknown"].includes(row.status) &&
+        [row.grantedAtMs, row.expiresAtMs].every((v) => v === null || Number.isFinite(v)) &&
+        [row.resetType, row.title, row.description].every(
+          (v) => v === null || typeof v === "string",
+        ),
+    )
+  );
+}
+
 export function parseConsumeBankedResetResult(payload: unknown): ConsumeBankedResetResult {
   if (!isRecord(payload)) throw new Error("Codex reset response was malformed.");
   const code = payload.code;

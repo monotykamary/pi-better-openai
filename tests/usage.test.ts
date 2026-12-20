@@ -699,6 +699,27 @@ describe("usage polling lifecycle", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  test("resuming with warm snapshots waits only for the remaining interval", async () => {
+    vi.useFakeTimers();
+    const fetchMock = stubUsageFetch(usageJsonResponse);
+    const harness = await createUsageHarness({});
+    await emit(harness, "session_start");
+    await vi.advanceTimersByTimeAsync(0);
+    await emit(harness, "session_shutdown");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    fetchMock.mockClear();
+
+    await vi.advanceTimersByTimeAsync(50_000);
+    await emit(harness, "session_start");
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(fetchMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(240_000);
+    expect(fetchMock).toHaveBeenCalledTimes(6); // five usage polls and one reset poll
+    await emit(harness, "session_shutdown");
+  });
+
   test("throttles repeated turn-end refreshes within the configured interval", async () => {
     const fetchMock = stubUsageFetch(usageJsonResponse);
     const harness = await createUsageHarness({

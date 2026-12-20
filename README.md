@@ -86,6 +86,12 @@ Do **not** use `--api-key` for this split: it would switch the selected chat pro
   - `/openai-resets` inspects and manually redeems a banked Codex reset.
   - `/openai-settings` opens settings, diagnostics, and config details.
 
+## Shared quota polling
+
+Pi sessions using the same agent directory and Codex account share background requests, including at startup. Usage follows each session's `usage.refreshIntervalMs` (default 60 seconds); banked reset credits refresh every five minutes. A session joining partway through an interval uses the existing snapshot until it expires. `/openai-usage` still requests fresh data, and automatic redemption always rechecks the selected credit directly with Codex.
+
+The local cache lives in `$PI_CODING_AGENT_DIR/pi-better-openai/quota-cache` (default `~/.pi/agent/pi-better-openai/quota-cache`). Files are keyed by a hash of the account ID and contain usage snapshots or parsed credit details, not login tokens or raw API responses. If the cache is unavailable, sessions poll independently.
+
 ## Banked resets
 
 Unused banked Codex resets **auto-redeem by default, 10 minutes before expiry**, while an interactive pi session is running and Codex credentials are available. Starting pi within that final ten-minute window also triggers the check; expired credits are skipped. This runs independently of the usage display and current model. The reset picker and confirmation show each credit's actual local auto-redemption date and time (expiry minus ten minutes) beside its expiry. Disable **Auto-redeem banked resets** in `/openai-settings` or set `usage.autoRedeemBankedResets` to `false` to opt out.
