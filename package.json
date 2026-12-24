@@ -1,7 +1,7 @@
 {
   "name": "@monotykamary/pi-better-openai",
-  "version": "0.3.16",
-  "description": "Improve OpenAI in pi with fast mode, usage stats, realtime voice, image generation, and footer polish.",
+  "version": "0.4.0",
+  "description": "Improve OpenAI in pi with fast mode, usage stats, realtime voice, image and sound generation, and footer polish.",
   "keywords": [
     "fast",
     "gpt",
@@ -12,6 +12,7 @@
     "pi-package",
     "priority",
     "service-tier",
+    "sound",
     "voice",
     "webrtc"
   ],

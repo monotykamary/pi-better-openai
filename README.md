@@ -71,6 +71,7 @@ Do **not** use `--api-key` for this split: it would switch the selected chat pro
 - Interactive settings picker via `/openai-settings`.
 - Footer customization for model, thinking, fast mode, usage, and token/cost context.
 - OpenAI image generation/editing through the `openai_image` tool and `/openai-image` command.
+- [Sound generation](#sound-generation) through the optional `openai_sound` tool and `/openai-sound` command.
 - Live web search through the `openai_websearch` tool and `/openai-websearch` command, backed by the ChatGPT Codex search backend.
 - Codex-backed realtime voice through `/live`, with an animated microphone waveform and coding-task delegation into the active pi session.
 - Animated Codex custom pets rendered in the Better OpenAI footer.
@@ -386,6 +387,22 @@ Save modes:
 - `none` returns the image without saving it.
 
 The repository ignores `.pi/`, so generated images and local config should not be committed.
+
+## Sound generation
+
+Use a signed-in `codex` CLI on your PATH with OpenAI’s **Sound** plugin enabled. Run `/openai-sound status` in Pi to check tool discovery without generating a clip. Enable **Sound → Sound tool** in `/openai-settings` or set `"sound": { "enabled": true }` in the extension config. Generation is off by default.
+
+```text
+/openai-sound 2.5s a wooden door clicking shut
+/openai-sound 30s steady rain on a metal roof
+/openai-sound 15s original instrumental jazz with brushed drums
+```
+
+The agent tool `openai_sound` takes a `prompt` and optional `seconds` (default 10, range 0.1–180 in steps of 0.1). Each request generates one clip. Speech, voice management, extending clips and mixing tracks are outside this release.
+
+Pi returns the WAV path under `.pi/generated-audio/clip-*/`. Keep the matching `.dat` continuation file private and exclude `.pi/` from version control. If a request is interrupted or its outcome is unclear, check Sound history before submitting again. Cancelling Pi’s wait may leave a generation running.
+
+Sound uses the local Codex account, which can differ from either Pi login. Prompts and clips may appear in that account’s Sound history. The bridge starts an ephemeral read-only Codex thread, checks for the Sound tools and calls them directly without a model turn. The app-server interface is experimental. Tested with Codex CLI 0.180.0 and Sound 1.0.24.
 
 ## Web search
 

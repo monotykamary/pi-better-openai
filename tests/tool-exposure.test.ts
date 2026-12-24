@@ -20,6 +20,7 @@ import { registerOptionalTool } from "../src/optional-tool.ts";
 
 const features = {
   image: "openai_image",
+  sound: "openai_sound",
   websearch: "openai_websearch",
   decisions: "openai_decide",
 } as const;
@@ -184,6 +185,7 @@ test("real Pi hides disabled tools and guidance, and settings restore and withdr
     assertExposure(features.image, true);
     assertExposure(features.websearch, true);
     assertExposure(features.decisions, false);
+    assertExposure(features.sound, false);
     for (const name of [features.image, features.websearch]) {
       expect(current.systemPrompt).toContain(current.getToolDefinition(name)!.promptSnippet);
     }
