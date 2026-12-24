@@ -1,5 +1,5 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { getCodexCredentials } from "./codex-auth.ts";
+import { getCodexCredentials, type CodexCredentials } from "./codex-auth.ts";
 export { AUTH_FILE, readCodexAuth } from "./codex-auth.ts";
 
 export type UsageWindow = {
@@ -137,10 +137,11 @@ function isAbortSignal(value: unknown): value is AbortSignal {
 export async function requestCodexUsage(
   ctxOrSignal?: ExtensionContext | AbortSignal,
   signal?: AbortSignal,
+  pinnedCredentials?: CodexCredentials,
 ): Promise<CodexUsageResponse | undefined> {
   const ctx = isAbortSignal(ctxOrSignal) ? undefined : ctxOrSignal;
   const requestSignal = isAbortSignal(ctxOrSignal) ? ctxOrSignal : signal;
-  const credentials = await getCodexCredentials(ctx, requestSignal);
+  const credentials = pinnedCredentials ?? (await getCodexCredentials(ctx, requestSignal));
   if (!credentials) return undefined;
   const response = await fetch(USAGE_URL, {
     headers: {
@@ -245,6 +246,36 @@ export function parseUsageSnapshot(
     isLimited: bucket?.limit_reached === true || bucket?.allowed === false,
     bankedResets: readBankedResetCount(data),
   };
+}
+
+export type UsageSnapshots = Record<UsageScope, UsageSnapshot>;
+
+// One response covers both scopes. Keep only the display fields, not the
+// backend payload, and retain the original clock for relative reset times.
+export function parseUsageSnapshots(data: CodexUsageResponse, now = Date.now()): UsageSnapshots {
+  return {
+    default: parseUsageSnapshot(data, undefined, now),
+    spark: parseUsageSnapshot(data, SPARK_MODEL_ID, now),
+  };
+}
+
+export function isUsageSnapshots(value: unknown): value is UsageSnapshots {
+  const snapshots = asObject(value);
+  return ["default", "spark"].every((scope) => {
+    const snapshot = asObject(snapshots?.[scope]);
+    return (
+      snapshot?.scope === scope &&
+      Number.isFinite(snapshot.capturedAt) &&
+      typeof snapshot.isLimited === "boolean" &&
+      [
+        snapshot.fiveHourLeftPercent,
+        snapshot.sevenDayLeftPercent,
+        snapshot.fiveHourResetInSeconds,
+        snapshot.sevenDayResetInSeconds,
+        snapshot.bankedResets,
+      ].every((field) => field === null || Number.isFinite(field))
+    );
+  });
 }
 
 export function formatPercent(value: number | null): string {

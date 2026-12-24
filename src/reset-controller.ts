@@ -1,6 +1,7 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { CODEX_AUTH_REQUIRED, getCodexCredentials } from "./codex-auth.ts";
 import { sanitizeDiagnosticError } from "./format.ts";
+import { nextPollDelay, pollQuota } from "./quota-cache.ts";
 import { reserveBankedResetRedemption } from "./reset-guard.ts";
 import {
   BANKED_RESET_AUTO_REDEEM_LEAD_MS,
@@ -9,6 +10,7 @@ import {
   type ConsumeBankedResetResult,
   consumeBankedReset,
   formatConsumeOutcome,
+  isBankedResetCredits,
   newRedeemRequestId,
   requestBankedResetCredits,
   selectAutoRedeemCredit,
@@ -29,7 +31,7 @@ export class ResetController {
   private error: string | undefined;
   private lastFetchAt: number | undefined;
   private inFlight: Promise<void> | undefined;
-  private timer: ReturnType<typeof setInterval> | undefined;
+  private timer: ReturnType<typeof setTimeout> | undefined;
   private autoTimer: ReturnType<typeof setTimeout> | undefined;
   private sessionSignal: AbortSignal | undefined;
   private sessionAbortHandler: (() => void) | undefined;
@@ -85,10 +87,17 @@ export class ResetController {
     const signal = this.requestSignal(ctx);
     const task = (async () => {
       try {
-        const credits = await requestBankedResetCredits(ctx, signal);
+        const data = await pollQuota(ctx, signal, {
+          key: "resets",
+          ttlMs: BANKED_RESET_CACHE_TTL_MS,
+          force: options?.force,
+          validate: isBankedResetCredits,
+          load: (credentials) => requestBankedResetCredits(ctx, signal, credentials),
+        });
         if (signal.aborted || generation !== this.generation) return;
-        if (credits) {
-          this.cache = { credits, updatedAt: Date.now() };
+        if (data) {
+          this.lastFetchAt = data.fetchedAt;
+          this.cache = { credits: data.value, updatedAt: data.fetchedAt };
           this.error = undefined;
         } else {
           this.error = CODEX_AUTH_REQUIRED;
@@ -271,15 +280,14 @@ export class ResetController {
     this.sessionSignal = ctx.signal;
     this.sessionAbortHandler = () => this.stop();
     ctx.signal?.addEventListener("abort", this.sessionAbortHandler, { once: true });
-    void this.refresh(ctx).catch(() => {});
-    this.timer = setInterval(() => {
-      if (ctx.signal?.aborted) {
-        this.stop();
-        return;
-      }
-      void this.refresh(ctx).catch(() => {});
-    }, BANKED_RESET_CACHE_TTL_MS);
-    this.timer.unref?.();
+    const generation = this.generation;
+    const poll = async () => {
+      await this.refresh(ctx).catch(() => {});
+      if (generation !== this.generation) return;
+      this.timer = setTimeout(poll, nextPollDelay(this.lastFetchAt, BANKED_RESET_CACHE_TTL_MS));
+      this.timer.unref?.();
+    };
+    void poll();
   }
 
   stop(): void {
@@ -289,7 +297,7 @@ export class ResetController {
     this.inFlight = undefined;
     this.redeeming = false;
     this.clearAutoTimer();
-    if (this.timer) clearInterval(this.timer);
+    if (this.timer) clearTimeout(this.timer);
     this.timer = undefined;
     if (this.sessionSignal && this.sessionAbortHandler) {
       this.sessionSignal.removeEventListener("abort", this.sessionAbortHandler);
