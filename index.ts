@@ -47,6 +47,7 @@ import {
   FOOTER_SETTING_DESCRIPTORS,
   USAGE_SETTING_DESCRIPTORS,
   IMAGE_SETTING_DESCRIPTORS,
+  SOUND_SETTINGS,
   WEBSEARCH_SETTING_DESCRIPTORS,
   LIVE_SETTING_DESCRIPTORS,
   PET_SETTING_DESCRIPTORS,
@@ -81,6 +82,7 @@ import {
   selectBankedResetCredit,
 } from "./src/resets.ts";
 import { ResetController } from "./src/reset-controller.ts";
+import { registerSound } from "./src/sound.ts";
 import { registerOpenAIImage, _imageTest } from "./src/image.ts";
 import { registerOpenAIWebSearch, _websearchTest } from "./src/websearch.ts";
 import { registerOpenAILive } from "./src/live/index.ts";
@@ -284,7 +286,7 @@ export default function betterOpenAI(pi: ExtensionAPI): void {
   const persistent = new PersistentMode();
   const fastController = new FastController(SERVICE_TIER);
   let cachedConfig: ResolvedConfig | undefined;
-  const optionalTools = new Map<"image" | "websearch" | "decisions", OptionalTool>();
+  const optionalTools = new Map<"sound" | "image" | "websearch" | "decisions", OptionalTool>();
   let footerTotals = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 };
   let footerInstalled = false;
   let statusInstalled = false;
@@ -436,6 +438,7 @@ export default function betterOpenAI(pi: ExtensionAPI): void {
       "",
       `Image enabled: ${cfg.image.enabled}`,
       `Image default save: ${cfg.image.defaultSave}`,
+      `Sound enabled: ${cfg.sound.enabled}`,
       `Websearch enabled: ${cfg.websearch.enabled}`,
       `Websearch model: ${cfg.websearch.model} (${cfg.websearch.reasoningEffort}/${cfg.websearch.responseLength}, ${cfg.websearch.maxOutputTokens} tokens, ${cfg.websearch.timeoutMs}ms)`,
       `Decisions enabled: ${cfg.decisions.enabled}`,
@@ -968,6 +971,19 @@ export default function betterOpenAI(pi: ExtensionAPI): void {
           ),
       },
       {
+        id: "section.sound",
+        label: "Sound",
+        currentValue: cfg.sound.enabled ? "enabled" : "disabled",
+        description: "Generate audio via the local Codex CLI and Sound plugin.",
+        submenu: (_value, done) =>
+          settingsSubmenu(
+            "Sound settings",
+            () => settingsItemsFromDescriptors(SOUND_SETTINGS, config(ctx)),
+            ctx,
+            () => done(config(ctx).sound.enabled ? "enabled" : "disabled"),
+          ),
+      },
+      {
         id: "section.websearch",
         label: "Web search tool",
         currentValue: websearchSettingsSummary(cfg),
@@ -1192,6 +1208,7 @@ export default function betterOpenAI(pi: ExtensionAPI): void {
   });
 
   optionalTools.set("image", registerOpenAIImage(pi, config));
+  optionalTools.set("sound", registerSound(pi, config));
   optionalTools.set("websearch", registerOpenAIWebSearch(pi, config));
   optionalTools.set("decisions", registerOpenAIDecisions(pi, config, refresh));
   if (cachedConfig) syncToolExposure(cachedConfig);

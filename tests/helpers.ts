@@ -25,6 +25,7 @@ export function makeResolvedConfig(overrides: Partial<ResolvedConfig> = {}): Res
     usage: DEFAULT_USAGE_CONFIG,
     footer: DEFAULT_FOOTER_CONFIG,
     image: DEFAULT_IMAGE_CONFIG,
+    sound: { enabled: false },
     websearch: DEFAULT_WEBSEARCH_CONFIG,
     live: DEFAULT_LIVE_CONFIG,
     pets: DEFAULT_PET_CONFIG,

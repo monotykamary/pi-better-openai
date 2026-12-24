@@ -29,11 +29,12 @@ test("loads through pi's real extension loader and registers the native Codex pr
     expect(loaded.extensions).toHaveLength(1);
     expect([...loaded.extensions[0]!.tools.keys()]).toEqual([
       "openai_image",
+      "openai_sound",
       "openai_websearch",
       "openai_decide",
     ]);
     expect([...loaded.extensions[0]!.commands.keys()]).toEqual(
-      expect.arrayContaining(["openai-tier", "openai-decisions"]),
+      expect.arrayContaining(["openai-tier", "openai-decisions", "openai-sound"]),
     );
     expect(
       loaded.runtime.pendingNativeProviderRegistrations.map(({ provider }) => provider.id),

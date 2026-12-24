@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Add opt-in Codex Sound generation for effects, ambience and original instrumental music. Enable **Sound** in `/openai-settings`, then use `/openai-sound` or the `openai_sound` tool.
+- Check the separately authenticated local Codex CLI with `/openai-sound status`. Generated WAVs and matching continuation files stay under `.pi/generated-audio/`.
+
 ## 0.3.16
 
 - Request experimental `gpt-live-1.2-codex` by default for `/live`. Choose an older model under **Live voice → Live model** in `/openai-settings` if the service rejects it. Diagnostics show the requested model.
